@@ -25,6 +25,12 @@ done
 
 Open Claude Haiku 5.5 in the Bedrock playground, submit Anthropic's use case form if it asks, and send one message. The first call subscribes the account to the model, and the app's own role is not allowed to do that.
 
+If the playground says the model "is not available for this account", AWS has restricted it and only [AWS Sales](https://aws.amazon.com/contact-us/sales-support/) can turn it on. Until then the app can use Claude Haiku 4.5, which the role also allows. Submit the form and send one message with that model instead, then add this line when you set the variables in step 4. Remove the variable and deploy again to go back to Haiku 5.5.
+
+```bash
+aws amplifygen3 var set BEDROCK_MODEL_ID us.anthropic.claude-haiku-4-5-20251001-v1:0 --app snapsense -e preview
+```
+
 ## 3. Make the guardrail
 
 Create a Bedrock guardrail with the content filters on, for images as well as text, and publish a version. The app works without one, but the PRD asks for it.
