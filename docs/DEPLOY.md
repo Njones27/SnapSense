@@ -4,7 +4,7 @@ The preview steps were run on a real account on December 23, 2026. The guardrail
 
 Rekognition has no ready-made Amplify integration, so the app needs its own IAM role and the environment has to run in `full` role mode. The role in [`infra/`](../infra) holds only what the app uses, so `full` mode never reaches anything else.
 
-You need AWS CLI 2.44.7 or newer (2.36.44 is too old and has no `amplifygen3` command) and a signed-in session. If you use a named profile, run `export AWS_PROFILE=<name>` first. Pick one region that has both Amplify and Claude Haiku 5.5 in the US profile, such as `us-east-1`, and use it for everything.
+You need AWS CLI 2.44.7 or newer (2.36.44 is too old and has no `amplifygen3` command) and a signed-in session. If you use a named profile, run `export AWS_PROFILE=<name>` first. Pick one region that has both Amplify and the model you choose in step 2, such as `us-east-1`, and use it for everything.
 
 ## 1. Make the roles
 
@@ -21,15 +21,17 @@ for ENVIRONMENT in preview production; do
 done
 ```
 
-## 2. Try the model once
+## 2. Choose the model that guesses
 
-Open Claude Haiku 5.5 in the Bedrock playground, submit Anthropic's use case form if it asks, and send one message. The first call subscribes the account to the model, and the app's own role is not allowed to do that.
+The role allows three models, and the `BEDROCK_MODEL_ID` variable from step 4 picks one. Changing it takes a new deploy.
 
-If the playground says the model "is not available for this account", AWS has restricted it and only [AWS Sales](https://aws.amazon.com/contact-us/sales-support/) can turn it on. Until then the app can use Claude Haiku 4.5, which the role also allows. Submit the form and send one message with that model instead, then add this line when you set the variables in step 4. Remove the variable and deploy again to go back to Haiku 5.5.
+| Model | `BEDROCK_MODEL_ID` | What it needs |
+| --- | --- | --- |
+| Amazon Nova 2 Lite, used now | `us.amazon.nova-2-lite-v1:0` | Nothing extra |
+| Claude Haiku 4.5 | `us.anthropic.claude-haiku-4-5-20251001-v1:0` | Anthropic's use case form |
+| Claude Haiku 5.5, the default when the variable is missing | `us.anthropic.claude-haiku-5-5` | An account that AWS allows to use it |
 
-```bash
-aws amplifygen3 var set BEDROCK_MODEL_ID us.anthropic.claude-haiku-4-5-20251001-v1:0 --app snapsense -e preview
-```
+For a Claude model, open it in the Bedrock playground first and send one message, because the app's own role is not allowed to subscribe the account. If the playground says the model "is not available for this account", only [AWS Sales](https://aws.amazon.com/contact-us/sales-support/) can turn it on.
 
 ## 3. Make the guardrail
 
@@ -60,6 +62,7 @@ Then set the variables and deploy. Skip the two guardrail lines if you have not 
 
 ```bash
 aws amplifygen3 var set BEDROCK_REGION $AWS_REGION --app snapsense -e preview
+aws amplifygen3 var set BEDROCK_MODEL_ID us.amazon.nova-2-lite-v1:0 --app snapsense -e preview
 aws amplifygen3 var set BEDROCK_GUARDRAIL_ID <id> --app snapsense -e preview
 aws amplifygen3 var set BEDROCK_GUARDRAIL_VERSION <version> --app snapsense -e preview
 aws amplifygen3 deploy --app snapsense -e preview
@@ -75,6 +78,7 @@ Production needs `full` mode for Rekognition, and its own copy of the variables.
 aws amplifygen3 db lint --env preview
 aws amplifygen3 env edit --app snapsense --env production --role-permissions-mode full
 aws amplifygen3 var set BEDROCK_REGION $AWS_REGION --app snapsense -e production
+aws amplifygen3 var set BEDROCK_MODEL_ID us.amazon.nova-2-lite-v1:0 --app snapsense -e production
 aws amplifygen3 deploy --app snapsense -e production
 ```
 

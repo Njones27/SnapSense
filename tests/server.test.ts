@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { converseInput, PERSON_ANSWER, readAnswer, type Ai } from '../server/ai.ts'
+import { answerJson, converseInput, PERSON_ANSWER, readAnswer, type Ai } from '../server/ai.ts'
 import { createApp, readSettings } from '../server/app.ts'
 import { hasPerson, topLabels } from '../server/labels.ts'
 import { clientAddress, rateLimiter } from '../server/rate.ts'
@@ -195,6 +195,20 @@ describe('Claude', () => {
   it('refuses empty, linked or broken answers', () => {
     for (const bad of ['{"kind":"guess","name":"","text":"hi"}', '{"kind":"guess","name":"cup","text":"see https://x.co"}', 'nope'])
       expect(() => readAnswer(bad)).toThrow()
+  })
+  it('makes Nova answer through a tool and Claude through a schema', () => {
+    expect(converseInput(JPEG, [])).toMatchObject({ outputConfig: { textFormat: { type: 'json_schema' } } })
+    expect(converseInput(JPEG, []).toolConfig).toBeUndefined()
+    vi.stubEnv('BEDROCK_MODEL_ID', 'us.amazon.nova-2-lite-v1:0')
+    const nova = converseInput(JPEG, [])
+    expect(nova.toolConfig?.toolChoice).toEqual({ tool: { name: 'answer' } })
+    expect(nova.outputConfig).toBeUndefined()
+    expect(nova.additionalModelRequestFields).toBeUndefined()
+  })
+  it('reads an answer from a tool call or from text', () => {
+    const cup = { kind: 'guess', name: 'cup', text: 'I think this is a cup.' }
+    expect(readAnswer(answerJson([{ toolUse: { toolUseId: '1', name: 'answer', input: cup } }]))).toEqual(cup)
+    expect(readAnswer(answerJson([{ text: JSON.stringify(cup) }]))).toEqual(cup)
   })
   it('adds the guardrail when one is set', () => {
     expect(converseInput(JPEG, []).guardrailConfig).toBeUndefined()

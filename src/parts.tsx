@@ -59,7 +59,7 @@ const STEPS: { step: 'sending' | Step; text: string }[] = [
   { step: 'sending', text: 'Sending to the cloud' },
   { step: 'safety', text: 'Checking the photo is okay' },
   { step: 'objects', text: 'Finding objects' },
-  { step: 'claude', text: 'Asking Claude' },
+  { step: 'claude', text: 'Asking a second AI' },
 ]
 
 export function Steps({ step }: { step: 'sending' | Step }) {
@@ -103,7 +103,7 @@ export function HowItWorks() {
         <li><b>Your device</b> shrinks the photo and removes hidden details like where it was taken.</li>
         <li><b>The cloud</b> is a computer far away. The photo stays in its memory just long enough to get an answer.</li>
         <li><b>Amazon Rekognition</b> checks that the photo is okay. Then it finds objects by matching patterns and says how sure it is.</li>
-        <li><b>Claude</b> looks at the photo and those labels, then makes the final guess in words.</li>
+        <li><b>A second AI</b> looks at the photo and those labels, then makes the final guess in words.</li>
         <li><b>The answer</b> comes back to your screen, and our server lets go of the photo.</li>
       </ol>
       <p>The AI never knows for certain. It guesses from patterns it learned, so it can sound sure and still be wrong.</p>

@@ -6,7 +6,7 @@ export function Privacy() {
       <h1>How we protect your privacy</h1>
       <h2>Your photo</h2>
       <p>We don’t save your photo. Your phone shrinks it and removes hidden details such as where it was taken. Our server on Amazon Web Services keeps it in memory only while the AI answers.</p>
-      <p>Two AI services on Amazon Web Services look at it. Amazon Rekognition checks that the photo is okay and finds objects. Claude, which runs on Amazon Bedrock, writes the guess.</p>
+      <p>Two AI services on Amazon Web Services look at it. Amazon Rekognition checks that the photo is okay and finds objects. A second AI model, which runs on Amazon Bedrock, writes the guess.</p>
       <h2>People</h2>
       <p>SnapSense is for objects. If the object detector sees a person, the app says “I see a person” and stops there. It never tries to work out who someone is or describe them.</p>
       <h2>What we count</h2>
