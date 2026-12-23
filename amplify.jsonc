@@ -5,7 +5,14 @@
     "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist-server/index.mjs --route /api --static-dir dist",
     "output_directory": ".amplify"
   },
-  // /station, /stats and /privacy are drawn by the page itself.
+  // These pages are drawn by index.html. The Node.js adapter adds its own catch-all route,
+  // which keeps spa_fallback from working, so each page is listed. Add new pages here too.
+  "routes": {
+    "/station": { "to": "/index.html" },
+    "/stats": { "to": "/index.html" },
+    "/password": { "to": "/index.html" },
+    "/privacy": { "to": "/index.html" }
+  },
   "spa_fallback": "/index.html",
   "env": {
     "production": {},
