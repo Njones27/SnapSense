@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { answerJson, converseInput, PERSON_ANSWER, readAnswer, type Ai } from '../server/ai.ts'
 import { createApp, readSettings } from '../server/app.ts'
-import { hasPerson, topLabels } from '../server/labels.ts'
+import { hasPerson, isUnsafe, topLabels } from '../server/labels.ts'
 import { clientAddress, rateLimiter } from '../server/rate.ts'
 import { memoryStore, type Store } from '../server/store.ts'
 import { toCsv, totals } from '../src/lib/summary.ts'
@@ -177,9 +177,24 @@ describe('labels', () => {
   it('puts specific labels before the groups they belong to', () => {
     expect(topLabels(BEAR).map((l) => l.name)).toEqual(['Teddy Bear', 'Toy'])
   })
-  it('allows a hand holding something but not a person', () => {
-    expect(hasPerson([{ Name: 'Hand', Parents: [{ Name: 'Body Part' }, { Name: 'Person' }] }])).toBe(false)
-    expect(hasPerson([{ Name: 'Face' }])).toBe(true)
+  it('tells a lone hand from a person', () => {
+    const hand = { Name: 'Hand', Parents: [{ Name: 'Body Part' }, { Name: 'Person' }] }
+    const person = { Name: 'Person' }
+    expect(hasPerson([hand, person, { Name: 'Bead' }])).toBe(false)
+    expect(hasPerson([{ Name: 'Rose' }])).toBe(false)
+    expect(hasPerson([person])).toBe(true)
+    for (const sign of [
+      { Name: 'Face' }, { Name: 'Boy', Parents: [{ Name: 'Person' }] }, { Name: 'Leg', Parents: [{ Name: 'Body Part' }] },
+      { Name: 'Smile', Categories: [{ Name: 'Person Description' }] },
+    ]) expect(hasPerson([hand, person, sign])).toBe(true)
+  })
+  it('needs to be surer about blood than about anything else', () => {
+    const apple = [{ Name: 'Violence', Confidence: 74 }, { Name: 'Graphic Violence', Confidence: 74 }, { Name: 'Blood & Gore', Confidence: 74 }]
+    expect(isUnsafe([])).toBe(false)
+    expect(isUnsafe(apple)).toBe(false)
+    expect(isUnsafe([{ Name: 'Blood & Gore', Confidence: 95 }])).toBe(true)
+    expect(isUnsafe([...apple, { Name: 'Weapon Violence', Confidence: 55 }])).toBe(true)
+    expect(isUnsafe([{ Name: 'Explicit Nudity', Confidence: 51 }])).toBe(true)
   })
   it('drops labels about people and anything under 60%', () => {
     expect(topLabels([{ Name: 'Finger', Confidence: 99 }, { Name: 'Smile', Confidence: 99, Categories: [{ Name: 'Person Description' }] }, { Name: 'Cup', Confidence: 59 }])).toEqual([])

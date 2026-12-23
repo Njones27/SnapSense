@@ -27,11 +27,13 @@ The role allows three models, and the `BEDROCK_MODEL_ID` variable from step 4 pi
 
 | Model | `BEDROCK_MODEL_ID` | What it needs |
 | --- | --- | --- |
-| Amazon Nova 2 Lite, used now | `us.amazon.nova-2-lite-v1:0` | Nothing extra |
-| Claude Haiku 4.5 | `us.anthropic.claude-haiku-4-5-20251001-v1:0` | Anthropic's use case form |
+| Amazon Nova 2 Lite, the cheapest and not tried yet | `us.amazon.nova-2-lite-v1:0` | Nothing extra |
+| Claude Haiku 4.5, used now | `us.anthropic.claude-haiku-4-5-20251001-v1:0` | Anthropic's use case form |
 | Claude Haiku 5.5, the default when the variable is missing | `us.anthropic.claude-haiku-5-5` | An account that AWS allows to use it |
 
 For a Claude model, open it in the Bedrock playground first and send one message, because the app's own role is not allowed to subscribe the account. If the playground says the model "is not available for this account", only [AWS Sales](https://aws.amazon.com/contact-us/sales-support/) can turn it on.
+
+If you can't find Anthropic's form in the console, `aws bedrock put-use-case-for-model-access` sends it from the command line. The model started answering within a minute when we did this.
 
 ## 3. Make the guardrail
 
@@ -62,7 +64,7 @@ Then set the variables and deploy. Skip the two guardrail lines if you have not 
 
 ```bash
 aws amplifygen3 var set BEDROCK_REGION $AWS_REGION --app snapsense -e preview
-aws amplifygen3 var set BEDROCK_MODEL_ID us.amazon.nova-2-lite-v1:0 --app snapsense -e preview
+aws amplifygen3 var set BEDROCK_MODEL_ID us.anthropic.claude-haiku-4-5-20251001-v1:0 --app snapsense -e preview
 aws amplifygen3 var set BEDROCK_GUARDRAIL_ID <id> --app snapsense -e preview
 aws amplifygen3 var set BEDROCK_GUARDRAIL_VERSION <version> --app snapsense -e preview
 aws amplifygen3 deploy --app snapsense -e preview
@@ -78,7 +80,7 @@ Production needs `full` mode for Rekognition, and its own copy of the variables.
 aws amplifygen3 db lint --env preview
 aws amplifygen3 env edit --app snapsense --env production --role-permissions-mode full
 aws amplifygen3 var set BEDROCK_REGION $AWS_REGION --app snapsense -e production
-aws amplifygen3 var set BEDROCK_MODEL_ID us.amazon.nova-2-lite-v1:0 --app snapsense -e production
+aws amplifygen3 var set BEDROCK_MODEL_ID us.anthropic.claude-haiku-4-5-20251001-v1:0 --app snapsense -e production
 aws amplifygen3 deploy --app snapsense -e production
 ```
 

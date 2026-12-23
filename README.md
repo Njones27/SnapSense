@@ -11,7 +11,7 @@ flowchart LR
   phone[Phone or Snap station<br/>shrinks the photo and<br/>drops hidden details] -->|one JPEG| route[Server route<br/>on Amplify Gen 3]
   route -->|1. Is it okay?| mod[Rekognition<br/>DetectModerationLabels]
   route -->|2. What is in it?| labels[Rekognition<br/>DetectLabels]
-  route -->|3. What is your guess?| model[Amazon Nova 2 Lite<br/>on Amazon Bedrock]
+  route -->|3. What is your guess?| model[Claude Haiku 4.5<br/>on Amazon Bedrock]
   route -->|totals only| db[(Amplify Postgres)]
   route -->|each step as it happens| phone
 ```
@@ -25,7 +25,8 @@ flowchart LR
 ## Keeping kids and the budget safe
 
 - A flagged photo stops before anything else looks at it.
-- When the detector finds a person, the photo never goes to the second AI and the app says only "I see a person".
+- When the detector finds a person, the photo never goes to Claude and the app says only "I see a person". A hand holding an object is allowed when no label shows a face or any other sign of a person. No face API is used.
+- Any safety flag at 50% or more stops the photo. Blood needs 90%, because red or wet objects such as an apple get mistaken for it.
 - Photos live in memory for one request. Logs never include a photo, a label or an answer.
 - A daily photo limit is checked in the database before any paid call, and nothing paid runs if the database is down.
 - The off switch on the stats page works right away with no redeploy.
@@ -53,7 +54,7 @@ These are estimates until the app has real traffic.
 | Amplify hosting, sign-in and Postgres | Free on the Basic plan | $0 |
 | Rekognition safety check | About $0.001 a photo | $0.80 |
 | Rekognition labels | About $0.001 a photo | $0.80 |
-| Amazon Nova 2 Lite on Bedrock | About $0.0006 a photo | About $0.50 |
+| Claude Haiku 4.5 on Bedrock | About $0.002 a photo | About $1.90 |
 
 ## Built with
 

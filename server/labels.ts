@@ -1,4 +1,4 @@
-import type { Label as RekognitionLabel } from '@aws-sdk/client-rekognition'
+import type { Label as RekognitionLabel, ModerationLabel } from '@aws-sdk/client-rekognition'
 import type { Label } from './types.ts'
 
 export const MIN_CONFIDENCE = 60
@@ -14,11 +14,27 @@ const HANDS = new Set(['hand', 'finger', 'thumb', 'nail', 'wrist', 'palm', 'arm'
 
 const key = (name?: string) => (name ?? '').toLowerCase()
 
+/** The detector adds these to any photo with a hand in it, so next to a hand they prove nothing. */
+const ANYONE = new Set(['person', 'human', 'people'])
+
+/** True when anything in the photo points to a person, unless a hand is the only sign of one. */
 export function hasPerson(found: RekognitionLabel[]): boolean {
-  return found.some((label) => {
-    if (HANDS.has(key(label.Name))) return false
-    return PEOPLE.has(key(label.Name)) || (label.Parents ?? []).some((p) => PEOPLE.has(key(p.Name)))
-  })
+  const others = found.filter((label) => !HANDS.has(key(label.Name)))
+  const moreThanAHand = others.some((label) =>
+    (PEOPLE.has(key(label.Name)) && !ANYONE.has(key(label.Name)))
+    || (label.Parents ?? []).some((p) => PEOPLE.has(key(p.Name)) || key(p.Name) === 'body part')
+    || (label.Categories ?? []).some((c) => key(c.Name) === 'person description' && !ANYONE.has(key(label.Name))))
+  const hand = others.length < found.length
+  return moreThanAHand || (!hand && others.some((label) => ANYONE.has(key(label.Name))))
+}
+
+/** Red or wet things such as an apple get mistaken for blood, so that check has to be surer than the rest. */
+const BLOOD = new Set(['violence', 'graphic violence', 'blood & gore'])
+export const MIN_UNSAFE = 50
+const MIN_BLOOD = 90
+
+export function isUnsafe(found: ModerationLabel[]): boolean {
+  return found.some((label) => (label.Confidence ?? 100) >= (BLOOD.has(key(label.Name)) ? MIN_BLOOD : MIN_UNSAFE))
 }
 
 /**

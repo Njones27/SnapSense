@@ -4,7 +4,7 @@ import {
 import {
   DetectLabelsCommand, DetectModerationLabelsCommand, RekognitionClient, type Label as RekognitionLabel,
 } from '@aws-sdk/client-rekognition'
-import { MIN_CONFIDENCE } from './labels.ts'
+import { isUnsafe, MIN_CONFIDENCE, MIN_UNSAFE } from './labels.ts'
 import type { Answer, Label } from './types.ts'
 
 /** The three AWS calls behind one photo. Tests and practice mode swap in their own. */
@@ -118,14 +118,15 @@ export function awsAi(): Ai {
   return {
     async isFlagged(photo) {
       const { ModerationLabels } = await rekognition.send(
-        new DetectModerationLabelsCommand({ Image: { Bytes: photo }, MinConfidence: 50 }),
+        new DetectModerationLabelsCommand({ Image: { Bytes: photo }, MinConfidence: MIN_UNSAFE }),
         { abortSignal: abortSignal() },
       )
-      return (ModerationLabels ?? []).length > 0
+      return isUnsafe(ModerationLabels ?? [])
     },
     async findLabels(photo) {
+      // Many labels, so that a face is not cut off the end of the list.
       const { Labels } = await rekognition.send(
-        new DetectLabelsCommand({ Image: { Bytes: photo }, MaxLabels: 10, MinConfidence: MIN_CONFIDENCE }),
+        new DetectLabelsCommand({ Image: { Bytes: photo }, MaxLabels: 50, MinConfidence: MIN_CONFIDENCE }),
         { abortSignal: abortSignal() },
       )
       return Labels ?? []
