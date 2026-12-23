@@ -140,7 +140,7 @@ export function Visitor() {
       <h1>Can you stump the AI?</h1>
       <div className="hero"><Buddy /><Duck /><Apple /></div>
       <div className="stack">
-        <p>Show me any object and I’ll guess what it is. <b>We don’t save your photo.</b></p>
+        <p>Put an object on a table, snap it, and I’ll guess what it is. <b>We don’t save your photo.</b></p>
         {takePhoto('Take a photo')}
       </div>
     </Page>

@@ -18,7 +18,7 @@ export interface Ai {
 export const PERSON_ANSWER: Answer = {
   kind: 'person',
   name: 'a person',
-  text: 'I see a person. I only guess things, so try a photo with just one object in it.',
+  text: 'I see a person. I only guess things, so put the object on a table and keep hands and faces out of the photo.',
 }
 
 export const SYSTEM_PROMPT = `You are the AI in SnapSense, an exhibit that teaches kids aged 10 to 14 how AI sees. You talk like a friendly science teacher.
