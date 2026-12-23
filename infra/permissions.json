@@ -1,0 +1,48 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LookAtPhotos",
+      "Effect": "Allow",
+      "Action": ["rekognition:DetectLabels", "rekognition:DetectModerationLabels"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "AskClaudeHaiku",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": [
+        "arn:aws:bedrock:REGION:ACCOUNT:inference-profile/us.anthropic.claude-haiku-5-5",
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5"
+      ]
+    },
+    {
+      "Sid": "UseGuardrail",
+      "Effect": "Allow",
+      "Action": "bedrock:ApplyGuardrail",
+      "Resource": "arn:aws:bedrock:REGION:ACCOUNT:guardrail/*"
+    },
+    {
+      "Sid": "ReachBackend",
+      "Effect": "Allow",
+      "Action": "amplifygen3:Connect",
+      "Resource": "arn:aws:amplifygen3:REGION:ACCOUNT:app/snapsense/environment/ENVIRONMENT/branch/*",
+      "Condition": { "StringEquals": { "aws:ResourceAccount": "ACCOUNT" } }
+    },
+    {
+      "Sid": "BackendDatabaseToken",
+      "Effect": "Allow",
+      "Action": "signin:CreateOAuth2Token",
+      "Resource": "arn:aws:signin:REGION:ACCOUNT:service-principal/amplifygen3.amazonaws.com"
+    },
+    {
+      "Sid": "PushLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": [
+        "arn:aws:logs:REGION:ACCOUNT:log-group:/aws/amplifygen3/snapsense/build:*",
+        "arn:aws:logs:REGION:ACCOUNT:log-group:/aws/amplifygen3/snapsense/ENVIRONMENT/runtime-logs.local:*"
+      ]
+    }
+  ]
+}
