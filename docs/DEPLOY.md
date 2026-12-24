@@ -116,10 +116,14 @@ The member then opens `/station`, types their email and chooses "Email me a link
 
 ## 8. Publish from GitHub
 
-`.github/workflows/deploy.yml` publishes `main`, so nobody has to deploy from a laptop. It works like the one in [CS498](https://github.com/Njones27/CS498), with short-lived AWS credentials and no stored keys.
+`.github/workflows/deploy.yml` publishes `main` in two stages, so nobody has to deploy from a laptop. It works like the one in [CS498](https://github.com/Njones27/CS498), with short-lived AWS credentials and no stored keys.
 
 - A merge into `main` goes to **preview** once the Check workflow passes.
-- **Production** is published by hand. Open the Actions tab, choose Deploy, choose "Run workflow", leave the branch on `main` and pick `production`.
+- **Production** comes next and waits for approval. Look at the preview, then open the run in the Actions tab, choose "Review deployments" and approve it. If preview fails, production is never offered.
+- Only the newest commit on `main` can be published. If an older run is still waiting, reject it so it does not hold up the newer one.
+- Either one can be started by hand with "Run workflow" on the Deploy page. Production still asks for approval.
+
+The approval is a GitHub setting. In the repository's Settings, open Environments, then `production`, turn on "Required reviewers", add yourself and save. Leave "Prevent self-review" off if you work alone. The workflow refuses to publish production while nobody is listed. `infra/setup-ci.sh production` also sets this up.
 
 GitHub builds the app and Amplify only hosts it, so these deploys do not use the free plan's build time. After each deploy the workflow opens every page and checks that the database answers.
 
@@ -131,4 +135,4 @@ AWS_REGION=us-east-1 infra/setup-ci.sh preview
 
 That makes a role that can deploy preview and nothing else, and a GitHub environment that only `main` can use. Run it again with `production` when production is ready. An environment's first deploy has to come from a laptop, as in steps 4 and 5, because the workflow needs a backend that already exists.
 
-A deploy also applies new files in `migrations/`. The workflow does not run the database security check, because that takes full access to the data. Run `aws amplifygen3 db lint --env preview` yourself after merging a migration.
+A deploy also applies new files in `migrations/`. The workflow does not run the database security check, because that takes full access to the data. Run `aws amplifygen3 db lint --env preview` yourself after merging a migration and before approving production.

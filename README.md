@@ -43,7 +43,7 @@ npm test
 
 To use the real AI, sign in with `aws login` and run `SNAPSENSE_REAL_AI=1 npm run dev`. To run the database and sign-in too, start Docker and use `aws amplifygen3 local run`.
 
-[docs/DEPLOY.md](docs/DEPLOY.md) covers putting it online. After that, every merge into `main` updates the preview, and production is published from the Actions tab.
+[docs/DEPLOY.md](docs/DEPLOY.md) covers putting it online. After that, every merge into `main` updates the preview, and the live site follows once someone approves it in the Actions tab.
 
 ## What it costs to run
 
