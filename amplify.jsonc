@@ -2,7 +2,7 @@
   "name": "snapsense",
   "deploy": {
     "install": "npm ci",
-    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist-server/index.mjs --route /api --static-dir dist",
+    "build": "npm run build:amplify",
     "output_directory": ".amplify"
   },
   // These pages are drawn by index.html. The Node.js adapter adds its own catch-all route,

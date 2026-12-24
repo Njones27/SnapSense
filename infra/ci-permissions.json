@@ -1,0 +1,36 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UploadBuild",
+      "Effect": "Allow",
+      "Action": "amplifygen3:CreateSourceUpload",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadApp",
+      "Effect": "Allow",
+      "Action": "amplifygen3:GetApp",
+      "Resource": "arn:aws:amplifygen3:REGION:ACCOUNT:app/snapsense"
+    },
+    {
+      "Sid": "DeployOneEnvironment",
+      "Effect": "Allow",
+      "Action": [
+        "amplifygen3:CreateDeployment",
+        "amplifygen3:GetDeployment",
+        "amplifygen3:GetEnvironment",
+        "amplifygen3:ListAliases",
+        "amplifygen3:GetAlias",
+        "amplifygen3:ListBranches",
+        "amplifygen3:GetBranch",
+        "amplifygen3:ListApiKeys",
+        "amplifygen3:GetApiKey"
+      ],
+      "Resource": [
+        "arn:aws:amplifygen3:REGION:ACCOUNT:app/snapsense/environment/ENVIRONMENT",
+        "arn:aws:amplifygen3:REGION:ACCOUNT:app/snapsense/environment/ENVIRONMENT/*"
+      ]
+    }
+  ]
+}

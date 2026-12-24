@@ -19,7 +19,7 @@ flowchart LR
 - **`src/`** has the pages. `/` is for visitors, `/station` is the club laptop, `/stats` has totals and the off switch, and `/privacy` explains what happens to a photo.
 - **`server/`** has the one server route. `look.ts` is the path a photo takes.
 - **`migrations/`** has the database tables, which hold settings and plain totals.
-- **`infra/`** has the narrow IAM role the server uses.
+- **`infra/`** has the narrow IAM roles for the server and for publishing from GitHub.
 - **`tests/`** covers the route and runs the real migrations in a real Postgres.
 
 ## Keeping kids and the budget safe
@@ -43,7 +43,7 @@ npm test
 
 To use the real AI, sign in with `aws login` and run `SNAPSENSE_REAL_AI=1 npm run dev`. To run the database and sign-in too, start Docker and use `aws amplifygen3 local run`.
 
-[docs/DEPLOY.md](docs/DEPLOY.md) covers putting it online.
+[docs/DEPLOY.md](docs/DEPLOY.md) covers putting it online. After that, every merge into `main` updates the preview, and production is published from the Actions tab.
 
 ## What it costs to run
 
