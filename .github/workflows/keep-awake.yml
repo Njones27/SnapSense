@@ -1,0 +1,16 @@
+name: Keep awake
+# The free plan pauses a backend after 7 days without use. This reads the database every two days.
+on:
+  schedule:
+    - cron: '17 14 */2 * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      # A sleeping database takes a few seconds to wake, so the first try may fail.
+      - run: curl --fail --silent --show-error --max-time 30 --retry 4 --retry-delay 10 --retry-all-errors "${SITE_URL%/}/api/status"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
