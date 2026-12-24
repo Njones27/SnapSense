@@ -14,22 +14,30 @@ export function Visitor() {
   const [code, setCode] = useState('')
   const [quiz, setQuiz] = useState<'quiz_right' | 'quiz_wrong'>()
   const [quizDone, setQuizDone] = useState(false)
-  const photos = useRef(0)
+  const photos = useRef(0) // different photos the server has counted
+  const counted = useRef(false) // whether the latest photo is one of them
   const lastFile = useRef<File>(null)
 
   useEffect(() => { isClosed().then(setClosed) }, [])
   useEffect(() => { scrollTo(0, 0) }, [current.state, vote])
 
-  async function send(file: File) {
+  async function send(file: File, again = false) {
     lastFile.current = file
+    if (!again) counted.current = false
     setVote(undefined)
     if (quiz) setQuizDone(true)
     const began = performance.now()
-    if (await start(() => shrinkFile(file), `photo=${++photos.current}`)) {
+    // Photo 0 is a retry of a counted photo, so it isn't a new session or a second photo.
+    const number = counted.current ? 0 : photos.current + 1
+    const onCounted = () => {
+      if (!counted.current) photos.current++
+      counted.current = true
+    }
+    if (await start(() => shrinkFile(file), `photo=${number}`, onCounted)) {
       count(performance.now() - began < 5_000 ? 'under_5s' : 'over_5s')
     }
   }
-  const sendAgain = () => { if (lastFile.current) void send(lastFile.current) }
+  const sendAgain = () => { if (lastFile.current) void send(lastFile.current, true) }
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]

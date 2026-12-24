@@ -14,6 +14,18 @@ export interface Store {
   counters(): Promise<CounterRow[]>
 }
 
+/** The database returns at most this many rows for one read, whatever limit is asked for. */
+const PAGE = 1000
+
+export async function readAll<T>(readPage: (from: number, to: number) => Promise<T[]>): Promise<T[]> {
+  const rows: T[] = []
+  for (;;) {
+    const page = await readPage(rows.length, rows.length + PAGE - 1)
+    rows.push(...page)
+    if (page.length < PAGE) return rows
+  }
+}
+
 export function amplifyStore(backendUrl: string): Store {
   // Requests are signed with the server's own AWS role, so there is no key to leak.
   const db = createClient<any>(backendUrl, { awsCredentialsProvider: fromNodeProviderChain() })
@@ -37,7 +49,9 @@ export function amplifyStore(backendUrl: string): Store {
       must(await db.from('settings').update({ ...next, updated_at: new Date().toISOString() }).eq('id', true))
     },
     async counters() {
-      return must(await db.from('counters').select('event_name, day, kind, total').order('day').limit(5000)) as CounterRow[]
+      // Sorted by the whole key, so no row is skipped or repeated between pages.
+      return readAll(async (from, to) => must(await db.from('counters').select('event_name, day, kind, total')
+        .order('day').order('event_name').order('kind').range(from, to)) as CounterRow[])
     },
   }
 }

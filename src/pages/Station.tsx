@@ -103,7 +103,8 @@ function Snap() {
               <button className="button main big" disabled={!ready} onClick={snap}>Snap</button>
               <figure className="qr card"><img src={qr} alt="" /><figcaption><h2>Try it on your phone</h2><p>Scan this code. There’s no sign-up.</p></figcaption></figure>
               <div className="pair">
-                <button className="button" onClick={() => document.documentElement.requestFullscreen?.()}>Full screen</button>
+                {/* Letting go of the button hands the big key back to Snap. */}
+                <button className="button" onClick={(event) => { event.currentTarget.blur(); void document.documentElement.requestFullscreen?.() }}>Full screen</button>
                 <button className="button" onClick={() => setDemo(true)}>Show the demo</button>
               </div>
             </>

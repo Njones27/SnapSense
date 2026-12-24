@@ -3,7 +3,7 @@ import { answerJson, converseInput, PERSON_ANSWER, readAnswer, type Ai } from '.
 import { createApp, readSettings } from '../server/app.ts'
 import { hasPerson, isUnsafe, topLabels } from '../server/labels.ts'
 import { clientAddress, rateLimiter } from '../server/rate.ts'
-import { memoryStore, type Store } from '../server/store.ts'
+import { memoryStore, readAll, type Store } from '../server/store.ts'
 import { toCsv, totals } from '../src/lib/summary.ts'
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
@@ -162,6 +162,18 @@ describe('counts', () => {
     expect((await post('stumped')).status).toBe(204)
     expect((await post('photo')).status).toBe(400)
     expect([await total('stumped'), await total('photo')]).toEqual([1, 0])
+  })
+
+  it('counts a retry as a photo but not as a session or a second photo', async () => {
+    const { send, total } = setup()
+    await send('?photo=1')
+    await send('?photo=0')
+    expect([await total('photo'), await total('session'), await total('second_photo')]).toEqual([2, 1, 0])
+  })
+
+  it.each([0, 999, 1000, 2500])('reads all %i rows of totals, a page at a time', async (size) => {
+    const rows = Array.from({ length: size }, (_, i) => i)
+    expect(await readAll(async (from, to) => rows.slice(from, Math.min(to + 1, from + 1000)))).toEqual(rows)
   })
 
   it('works out shares and keeps formulas out of the CSV', () => {
