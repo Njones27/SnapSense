@@ -50,9 +50,15 @@ fi
 aws iam put-role-policy --role-name "$ROLE" --policy-name deploy --policy-document "file://$WORK/permissions.json"
 echo "The role $ROLE can deploy $ENVIRONMENT and nothing else."
 
-gh api -X PUT "repos/$REPO/environments/$ENVIRONMENT" \
-  -F 'deployment_branch_policy[protected_branches]=false' \
-  -F 'deployment_branch_policy[custom_branch_policies]=true' > /dev/null
+# Production waits for the person running this to approve each deploy. More reviewers can be added on GitHub, but running
+# this again puts the list back to one.
+REVIEWERS=null
+if [ "$ENVIRONMENT" = production ]; then
+  REVIEWERS="[{\"type\": \"User\", \"id\": $(gh api user --jq .id)}]"
+fi
+gh api -X PUT "repos/$REPO/environments/$ENVIRONMENT" --input - > /dev/null <<JSON
+{"reviewers": $REVIEWERS, "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
 POLICIES="repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies"
 if [ -z "$(gh api "$POLICIES" --jq '.branch_policies[] | select(.name == "main") | .name')" ]; then
   gh api -X POST "$POLICIES" -f name=main -f type=branch > /dev/null

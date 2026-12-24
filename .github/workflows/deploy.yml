@@ -1,8 +1,6 @@
 # Publishes main to AWS once the Check workflow has passed for it, so a pull request never touches AWS before it is
-# merged. A merge goes to preview. Production is published only by hand, from the Actions tab.
-#
-# There are no stored keys. The job trades GitHub's sign-in token for short-lived credentials of the role that
-# infra/setup-ci.sh made for the chosen environment. docs/DEPLOY.md has the setup.
+# merged. A merge goes to preview, and production then waits for someone to approve it. Either one can also be started
+# by hand from the Actions tab. The work itself is in publish.yml.
 name: Deploy
 
 on:
@@ -20,118 +18,34 @@ on:
 
 permissions: {}
 
-env:
-  TARGET: ${{ inputs.environment || 'preview' }}
-
 jobs:
-  deploy:
-    name: Deploy to ${{ inputs.environment || 'preview' }}
+  preview:
+    name: Preview
     # The push check matters, because a pull request from a fork's own main also completes a Check run "on main".
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.environment == 'preview')
       || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
     permissions:
       id-token: write
       contents: read
-    environment:
-      name: ${{ inputs.environment || 'preview' }}
-      url: ${{ steps.site.outputs.url }}
-    # One deploy at a time for each environment, never stopped halfway.
-    concurrency:
-      group: deploy-${{ inputs.environment || 'preview' }}
-      cancel-in-progress: false
-    steps:
-      - name: Check the setup
-        env:
-          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          REGION: ${{ vars.AWS_REGION }}
-        run: |
-          if [ -z "$ROLE" ] || [ -z "$REGION" ]; then
-            echo "::error::The $TARGET environment is not set up yet. Run infra/setup-ci.sh $TARGET (see docs/DEPLOY.md)."
-            exit 1
-          fi
+      actions: read
+    uses: ./.github/workflows/publish.yml
+    with:
+      environment: preview
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          persist-credentials: false
-
-      # A re-run of an old Check must not put old code back over newer code.
-      - name: Deploy only the newest commit on main
-        run: |
-          tip="$(git ls-remote origin refs/heads/main | cut -f1)"
-          if [ "$(git rev-parse HEAD)" != "$tip" ]; then
-            echo "::error::$(git rev-parse --short HEAD) is not the newest commit on main (${tip:0:7}), which has its own run."
-            exit 1
-          fi
-
-      # The version Amplify runs the server with.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      # The runner's own AWS CLI can be too old to have the amplifygen3 command.
-      - name: Install the AWS CLI
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl -fsSo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.44.8.zip
-          unzip -q awscliv2.zip
-          sudo ./aws/install --update
-          aws --version
-
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-          role-session-name: snapsense-${{ github.run_id }}
-
-      # Building here instead of on Amplify keeps the free plan's 5 vCPU-hours a month for visitors. The sign-in page
-      # needs the backend's address and its publishable key at build time. Both are public.
-      - name: Build
-        run: |
-          info="$(aws amplifygen3 backend info --app snapsense --env "$TARGET" --output json)"
-          AMPLIFY_BACKEND_URL="$(jq -r '.BackendUrl // empty' <<< "$info")"
-          AMPLIFY_BACKEND_PUBLISHABLE_KEY="$(jq -r '.PublishableKey // empty' <<< "$info")"
-          if [ -z "$AMPLIFY_BACKEND_URL" ] || [ -z "$AMPLIFY_BACKEND_PUBLISHABLE_KEY" ]; then
-            echo "::error::$TARGET has no backend yet. Make its first deploy by hand (see docs/DEPLOY.md)."
-            exit 1
-          fi
-          export AMPLIFY_BACKEND_URL AMPLIFY_BACKEND_PUBLISHABLE_KEY
-          npm run build:amplify
-
-      # Amplify's servers are arm64 and this runner is not, so a compiled package from here would crash there.
-      - name: Check that nothing is compiled for this machine
-        run: |
-          compiled="$(find .amplify/compute -name '*.node')"
-          if [ -n "$compiled" ]; then
-            echo "::error::These packages only run on this runner's kind of processor. Move this job to ubuntu-24.04-arm."
-            echo "$compiled"
-            exit 1
-          fi
-
-      - name: Deploy
-        run: aws amplifygen3 deploy --app snapsense --env "$TARGET" --prebuilt
-
-      - name: Try the site
-        id: site
-        run: |
-          url="$(aws amplifygen3 deployment get --app snapsense --env "$TARGET" --output json \
-            | jq -r 'first(.Aliases[] | select(.Type == "ENVIRONMENT") | .Url)')"
-          case "$url" in https://*) ;; *) url="https://$url" ;; esac
-          url="${url%/}"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-
-          # Reads the database, which can take a few seconds to wake up.
-          status="$(curl -fsS --max-time 30 --retry 5 --retry-delay 10 --retry-all-errors "$url/api/status")"
-          echo "/api/status answered $status"
-          jq -e '.ok == true' <<< "$status" > /dev/null
-
-          for page in / /station /stats /password /privacy; do
-            curl -fsS --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors -o /dev/null "$url$page"
-            echo "$page answered"
-          done
+  production:
+    name: Production
+    needs: preview
+    # After a merge this needs a working preview. Started by hand, the preview stage is skipped.
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.environment == 'production')
+        || (github.event_name == 'workflow_run' && needs.preview.result == 'success')
+      )
+    permissions:
+      id-token: write
+      contents: read
+      actions: read
+    uses: ./.github/workflows/publish.yml
+    with:
+      environment: production
