@@ -21,7 +21,7 @@ export function Photo({ src, labels }: { src: string; labels: Label[] }) {
       {boxes.map(({ box, label }, i) => (
         <div className="box" key={i} style={{
           left: `${box.left * 100}%`, top: `${box.top * 100}%`, width: `${box.width * 100}%`, height: `${box.height * 100}%`,
-        }}><span>{label.name} {label.confidence}%</span></div>
+        }}><span><small>Rekognition CV</small>{label.name} {label.confidence}%</span></div>
       ))}
     </div>
   )
@@ -32,7 +32,7 @@ export function Says({ answer }: { answer: Answer }) {
   return (
     <div className="says">
       <Buddy dizzy={answer.kind === 'question'} />
-      <div className="bubble" role="status"><h1>{title}</h1><p>{answer.text}</p></div>
+      <div className="bubble" role="status">{answer.kind !== 'person' && <p className="who">LLM</p>}<h1>{title}</h1><p>{answer.text}</p></div>
     </div>
   )
 }
@@ -40,8 +40,8 @@ export function Says({ answer }: { answer: Answer }) {
 export function Guesses({ labels }: { labels: Label[] }) {
   return (
     <section className="guesses" aria-labelledby="detected">
-      <h2 id="detected">What the AI detected</h2>
-      {!labels.length && <p>The object detector wasn’t sure about anything in this photo.</p>}
+      <h2 id="detected">What Rekognition CV detected</h2>
+      {!labels.length && <p>It wasn’t sure about anything in this photo.</p>}
       <ul>
         {labels.map(({ name, confidence }) => (
           <li key={name}>
@@ -59,7 +59,7 @@ const STEPS: { step: 'sending' | Step; text: string }[] = [
   { step: 'sending', text: 'Sending to the cloud' },
   { step: 'safety', text: 'Checking the photo is okay' },
   { step: 'objects', text: 'Finding objects' },
-  { step: 'claude', text: 'Asking a second AI' },
+  { step: 'claude', text: 'Asking the LLM' },
 ]
 
 export function Steps({ step }: { step: 'sending' | Step }) {
@@ -102,8 +102,8 @@ export function HowItWorks() {
       <ol>
         <li><b>Your device</b> shrinks the photo and removes hidden details like where it was taken.</li>
         <li><b>The cloud</b> is a computer far away. The photo stays in its memory just long enough to get an answer.</li>
-        <li><b>Amazon Rekognition</b> checks that the photo is okay. Then it finds objects by matching patterns and says how sure it is.</li>
-        <li><b>A second AI</b> looks at the photo and those labels, then makes the final guess in words.</li>
+        <li><b>Rekognition CV</b> is Amazon’s computer vision AI. It checks that the photo is okay. Then it finds objects by matching patterns and says how sure it is.</li>
+        <li><b>The LLM</b> is a large language model, an AI that works with words. It looks at the photo and those labels, then makes the final guess in words.</li>
         <li><b>The answer</b> comes back to your screen, and our server lets go of the photo.</li>
       </ol>
       <p>The AI never knows for certain. It guesses from patterns it learned, so it can sound sure and still be wrong.</p>

@@ -18,7 +18,7 @@ export async function* look(photo: Uint8Array, ai: Ai, store: Store): AsyncGener
     yield { type: 'step', step: 'objects' }
     const found = await ai.findLabels(photo)
     if (hasPerson(found)) {
-      // Photos of people never go on to the second AI. A lone hand holding something may.
+      // Photos of people never go on to the LLM. A lone hand holding something may.
       yield { type: 'answer', answer: PERSON_ANSWER }
       await count('person')
       return
