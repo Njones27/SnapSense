@@ -1,6 +1,6 @@
 # Deploying SnapSense
 
-The preview steps were run on a real account on December 23, 2026. The guardrail, going live and adding club members have not been tried yet.
+The preview steps, the guardrail included, were run on a real account in December 2026. Going live and adding club members have not been tried yet.
 
 Rekognition has no ready-made Amplify integration, so the app needs its own IAM role and the environment has to run in `full` role mode. The role in [`infra/`](../infra) holds only what the app uses, so `full` mode never reaches anything else.
 
@@ -37,7 +37,19 @@ If you can't find Anthropic's form in the console, `aws bedrock put-use-case-for
 
 ## 3. Make the guardrail
 
-Create a Bedrock guardrail with the content filters on, for images as well as text, and publish a version. The app works without one, but the PRD asks for it.
+The guardrail is a second filter on the guess, after Rekognition's safety check. The app works without one, but the PRD asks for it.
+
+```bash
+infra/setup-guardrail.sh
+```
+
+That makes the guardrail in [`infra/guardrail.json`](../infra/guardrail.json), publishes a version and prints its ID and version for step 4. It looks at the photo on the way in and at Claude's words on the way out. The violence and misconduct filters are one step softer than the rest, so that a toy sword has a chance of getting a guess. To change a filter, edit the file, run the script again and set the new version.
+
+It costs nothing until it is used, and then about $0.0009 a photo ($0.00075 for the image and $0.00015 for the answer). Image filters need a region that has them, and `us-east-1` does. A guardrail does not check answers that come through a tool, so with Amazon Nova only the photo is checked.
+
+On the preview it blocked none of 15 harmless sample pictures, among them a water pistol, a kitchen knife and crossed swords, and added a little under a second to each answer.
+
+To turn it off, run `aws amplifygen3 var unset` for both variables and deploy again.
 
 ## 4. Make the app and deploy a preview
 

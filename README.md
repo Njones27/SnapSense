@@ -55,6 +55,7 @@ These are estimates until the app has real traffic.
 | Rekognition safety check | About $0.001 a photo | $0.80 |
 | Rekognition labels | About $0.001 a photo | $0.80 |
 | Claude Haiku 4.5 on Bedrock | About $0.002 a photo | About $1.90 |
+| Bedrock guardrail, once it is turned on | About $0.0009 a photo | $0.72 |
 
 ## Built with
 

@@ -1,0 +1,16 @@
+{
+  "name": "snapsense",
+  "description": "Second safety check on the SnapSense guess, after Rekognition.",
+  "contentPolicyConfig": {
+    "tierConfig": { "tierName": "CLASSIC" },
+    "filtersConfig": [
+      { "type": "SEXUAL", "inputStrength": "HIGH", "outputStrength": "HIGH", "inputModalities": ["IMAGE"], "outputModalities": ["TEXT"] },
+      { "type": "HATE", "inputStrength": "HIGH", "outputStrength": "HIGH", "inputModalities": ["IMAGE"], "outputModalities": ["TEXT"] },
+      { "type": "INSULTS", "inputStrength": "HIGH", "outputStrength": "HIGH", "inputModalities": ["IMAGE"], "outputModalities": ["TEXT"] },
+      { "type": "VIOLENCE", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM", "inputModalities": ["IMAGE"], "outputModalities": ["TEXT"] },
+      { "type": "MISCONDUCT", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM", "inputModalities": ["IMAGE"], "outputModalities": ["TEXT"] }
+    ]
+  },
+  "blockedInputMessaging": "Let's try a different object.",
+  "blockedOutputsMessaging": "Let's try a different object."
+}
