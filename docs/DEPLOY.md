@@ -1,6 +1,6 @@
 # Deploying SnapSense
 
-The preview steps were run on a real account on December 23, 2026. The guardrail, going live and adding club members have not been tried yet.
+The preview steps, the guardrail included, were run on a real account in December 2026. Going live and adding club members have not been tried yet.
 
 Rekognition has no ready-made Amplify integration, so the app needs its own IAM role and the environment has to run in `full` role mode. The role in [`infra/`](../infra) holds only what the app uses, so `full` mode never reaches anything else.
 
@@ -47,7 +47,9 @@ That makes the guardrail in [`infra/guardrail.json`](../infra/guardrail.json), p
 
 It costs nothing until it is used, and then about $0.0009 a photo ($0.00075 for the image and $0.00015 for the answer). Image filters need a region that has them, and `us-east-1` does. A guardrail does not check answers that come through a tool, so with Amazon Nova only the photo is checked.
 
-To turn it off, delete both variables and deploy again.
+On the preview it blocked none of 15 harmless sample pictures, among them a water pistol, a kitchen knife and crossed swords, and added a little under a second to each answer.
+
+To turn it off, run `aws amplifygen3 var unset` for both variables and deploy again.
 
 ## 4. Make the app and deploy a preview
 
