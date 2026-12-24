@@ -37,7 +37,17 @@ If you can't find Anthropic's form in the console, `aws bedrock put-use-case-for
 
 ## 3. Make the guardrail
 
-Create a Bedrock guardrail with the content filters on, for images as well as text, and publish a version. The app works without one, but the PRD asks for it.
+The guardrail is a second filter on the guess, after Rekognition's safety check. The app works without one, but the PRD asks for it.
+
+```bash
+infra/setup-guardrail.sh
+```
+
+That makes the guardrail in [`infra/guardrail.json`](../infra/guardrail.json), publishes a version and prints its ID and version for step 4. It looks at the photo on the way in and at Claude's words on the way out. The violence and misconduct filters are one step softer than the rest, so that a toy sword has a chance of getting a guess. To change a filter, edit the file, run the script again and set the new version.
+
+It costs nothing until it is used, and then about $0.0009 a photo ($0.00075 for the image and $0.00015 for the answer). Image filters need a region that has them, and `us-east-1` does. A guardrail does not check answers that come through a tool, so with Amazon Nova only the photo is checked.
+
+To turn it off, delete both variables and deploy again.
 
 ## 4. Make the app and deploy a preview
 

@@ -1,5 +1,6 @@
+import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { answerJson, converseInput, PERSON_ANSWER, readAnswer, type Ai } from '../server/ai.ts'
+import { answerJson, awsAi, converseInput, PERSON_ANSWER, readAnswer, type Ai } from '../server/ai.ts'
 import { createApp, readSettings } from '../server/app.ts'
 import { hasPerson, isUnsafe, topLabels } from '../server/labels.ts'
 import { clientAddress, rateLimiter } from '../server/rate.ts'
@@ -241,5 +242,13 @@ describe('Claude', () => {
     expect(converseInput(JPEG, []).guardrailConfig).toBeUndefined()
     vi.stubEnv('BEDROCK_GUARDRAIL_ID', 'abc')
     expect(converseInput(JPEG, []).guardrailConfig).toMatchObject({ guardrailIdentifier: 'abc' })
+  })
+  it('gives no answer when the guardrail steps in', async () => {
+    const send = vi.spyOn(BedrockRuntimeClient.prototype, 'send').mockImplementation(async () => ({
+      stopReason: 'guardrail_intervened',
+      output: { message: { role: 'assistant', content: [{ text: "Let's try a different object." }] } },
+    }))
+    expect(await awsAi().describe(JPEG, [])).toBeNull()
+    send.mockRestore()
   })
 })
