@@ -27,8 +27,8 @@ export function useLook() {
 
   const reset = useCallback(() => { clear(); setCurrent({ state: 'idle' }) }, [clear])
 
-  /** Resolves to true when Claude answered. */
-  const start = useCallback(async (makePhoto: () => Promise<Blob>, query: string): Promise<boolean> => {
+  /** Resolves to true when Claude answered. Calls onCounted once the server has counted the photo. */
+  const start = useCallback(async (makePhoto: () => Promise<Blob>, query: string, onCounted?: () => void): Promise<boolean> => {
     clear()
     const control = new AbortController()
     running.current = control
@@ -56,7 +56,11 @@ export function useLook() {
       ]
       await look(blob, query, (event) => {
         if (!live()) return
-        if (event.type === 'step') change({ step: event.step })
+        if (event.type === 'step') {
+          // The server counts a photo before its first step.
+          if (event.step === 'safety') onCounted?.()
+          change({ step: event.step })
+        }
         if (event.type === 'labels') { labels = event.labels; change({ labels }) }
         if (event.type === 'stop') setCurrent({ state: 'stopped', reason: event.reason })
         if (event.type === 'answer') {
